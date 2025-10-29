@@ -1,5 +1,5 @@
 <script setup lang="ts">
-  import AccountsSection from './components/AccountsSection.vue'
+  import AccountsSection from './components/AccountsSection.vue';
 </script>
 
 <template>
