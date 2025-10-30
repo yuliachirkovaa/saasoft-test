@@ -1,17 +1,10 @@
 <script setup lang="ts">
   import { ref, onMounted } from 'vue';
-  import { useAccountsStore, type LabelObj } from '@/stores/accounts';
+  import { useAccountsStore } from '@/stores/accounts';
   import { NButton, NH2, NAlert, NIcon, NSpace } from 'naive-ui';
   import { AddCircleOutline, HelpCircleOutline } from '@vicons/ionicons5';
   import AccountForm from './AccountForm.vue';
-
-  export interface AccountLocal {
-    id: string;
-    labels?: string;
-    type: 'LDAP' | 'Локальная' | null;
-    login: string;
-    password?: string | null;
-  }
+  import type { AccountLocal, LabelObj } from '@/types';
 
   function generateUniqueId(): string {
     return Math.random().toString(36).slice(2, 10);

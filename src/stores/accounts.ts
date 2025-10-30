@@ -1,15 +1,6 @@
+import type { Account } from '@/types';
 import { defineStore } from 'pinia';
 import { ref } from 'vue';
-
-export interface LabelObj { text: string }
-
-export interface Account {
-  id: string;
-  labels?: string | LabelObj[];
-  type: 'LDAP' | 'Локальная' | null;
-  login: string;
-  password?: string | null;
-}
 
 export const useAccountsStore = defineStore('accounts', () => {
     const accounts = ref<Account[]>([]);

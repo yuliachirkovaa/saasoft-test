@@ -2,7 +2,7 @@
   import { reactive } from 'vue';
   import { NInput, NSelect, NButton, NIcon, NGrid, NGi, NFormItem, NForm } from 'naive-ui';
   import { TrashOutline } from '@vicons/ionicons5';
-  import type { AccountLocal } from './AccountsSection.vue';
+  import type { AccountLocal } from '@/types';
 
   const props = defineProps<{
     accounts: AccountLocal[]
@@ -18,61 +18,6 @@
     { label: 'Локальная', value: 'Локальная' }
   ];
 
-  const errors = reactive<{ [id: string]: Partial<Record<keyof AccountLocal, string>> }>({});
-  function ensureErrorState(id: string) {
-    if (!errors[id]) {
-      errors[id] = {};
-    }
-  }
-
-  // Валидационные функции
-  const validateRequired = (value: unknown) => value !== null && value !== undefined && value !== '';
-  const validateLength = (value: string | undefined | null, maxLength: number) => {
-    if (!value) return true;
-    return value.length <= maxLength;
-  }
-
-  function validateAccount(account: AccountLocal) {
-    ensureErrorState(account.id);
-    const e = errors[account.id];
-    let ok = true;
-    if (!validateRequired(account.type)) {
-      e!.type = 'Обязательное поле';
-      ok = false;
-    } else {
-      delete e!.type;
-    }
-    if (!validateRequired(account.login)) {
-      e!.login = 'Обязательное поле';
-      ok = false;
-    } else if (!validateLength(account.login, 100)) {
-      e!.login = 'Макс. 100 символов';
-      ok = false;
-    } else {
-      delete e!.login;
-    }
-    if (account.type !== 'LDAP') {
-      if (!validateRequired(account.password)) {
-        e!.password = 'Обязательное поле';
-        ok = false;
-      } else if (!validateLength(account.password as string, 100)) {
-        e!.password = 'Макс. 100 символов';
-        ok = false;
-      } else {
-        delete e!.password;
-      }
-    } else {
-      delete e!.password;
-    }
-    if (account.labels && !validateLength(account.labels, 50)) {
-      e!.labels = 'Макс. 50 символов';
-      ok = false;
-    } else {
-      delete e!.labels;
-    }
-    return ok;
-  }
-
   function updateLocalField(account: AccountLocal, field: keyof AccountLocal, value: unknown) {
     const acc = props.accounts.find(a => a.id === account.id);
     if (!acc) return;
@@ -80,32 +25,48 @@
     (acc as any)[field] = value;
   }
 
+  const errors = reactive<{ [id: string]: Partial<Record<keyof AccountLocal, string>> }>({});
+  function ensureErrorState(id: string) {
+    if (!errors[id]) {
+      errors[id] = {};
+    }
+  }
+
+  // Валидация
+  const validateRequired = (value: unknown) => value !== null && value !== undefined && value !== '';
+
   function onInputBlur(account: AccountLocal, field: keyof AccountLocal) {
     ensureErrorState(account.id);
     const e = errors[account.id];
     if (field === 'login') {
       if (!validateRequired(account.login)) e!.login = 'Обязательное поле';
-      else if (!validateLength(account.login, 100)) e!.login = 'Макс. 100 символов';
       else delete e!.login;
     }
     if (field === 'password') {
       if (account.type !== 'LDAP') {
         if (!validateRequired(account.password)) e!.password = 'Обязательное поле';
-        else if (!validateLength(account.password as string, 100)) e!.password = 'Макс. 100 символов';
         else delete e!.password;
       } else {
         delete e!.password;
       }
     }
-    if (field === 'labels') {
-      if (account.labels && !validateLength(account.labels, 50)) e!.labels = 'Макс. 50 символов';
-      else delete e!.labels;
+    const hasAnyError = Object.keys(e!).length > 0;
+    if (!hasAnyError) {
+      emit('updateAccount', { ...account });
+    }
+  }
+
+  function onSelectBlur(account: AccountLocal) {
+    ensureErrorState(account.id);
+    const e = errors[account.id];
+    if (!validateRequired(account.type)) {
+      e!.type = 'Обязательное поле';
+    } else {
+      delete e!.type;
     }
     const hasAnyError = Object.keys(e!).length > 0;
     if (!hasAnyError) {
-      if (validateAccount(account)) {
-        emit('updateAccount', { ...account });
-      }
+      emit('updateAccount', { ...account });
     }
   }
 
@@ -114,9 +75,7 @@
     if (value === 'LDAP') {
       updateLocalField(account, 'password', null);
     }
-    if (validateAccount(account)) {
-      emit('updateAccount', { ...account });
-    }
+    emit('updateAccount', { ...account });
   }
 
   function removeAccount(id: string) {
@@ -155,7 +114,6 @@
           :validation-status="errors[account.id]?.labels
             ? 'error'
             : undefined"
-          :feedback="errors[account.id]?.labels"
         >
           <n-input
             :value="account.labels"
@@ -175,11 +133,11 @@
           :validation-status="errors[account.id]?.type
             ? 'error'
             : undefined"
-          :feedback="errors[account.id]?.type"
         >
           <n-select
             :value="account.type"
             @update:value="value => onSelectChange(account, value)"
+            @blur="onSelectBlur(account)"
             :options="accountTypes"
             placeholder="Выберите тип"
             clearable
@@ -194,7 +152,6 @@
           :validation-status="errors[account.id]?.login
             ? 'error'
             : undefined"
-          :feedback="errors[account.id]?.login"
         >
           <n-input
             :value="account.login"
@@ -215,7 +172,6 @@
           :validation-status="errors[account.id]?.password
             ? 'error'
             : undefined"
-          :feedback="errors[account.id]?.password"
         >
           <n-input
             type="password"
